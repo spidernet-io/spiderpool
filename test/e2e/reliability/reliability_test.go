@@ -66,6 +66,14 @@ var _ = Describe("test reliability", Label("reliability"), Serial, func() {
 			podIppoolAnnoStr := common.GeneratePodIPPoolAnnotations(frame, common.NIC1, globalDefaultV4IppoolList, globalDefaultV6IppoolList)
 			dsYaml.Spec.Template.Annotations = map[string]string{constant.AnnoPodIPPool: podIppoolAnnoStr}
 
+			// Restarting spiderpool-agent briefly removes the multus CNI config, so CNI DEL
+			// of any Pod deleted by previous cases fails and leaves its interface behind,
+			// conflicting with the reclaimed IP. Wait for those teardowns to finish first.
+			if componentName == constant.SpiderpoolAgent {
+				Expect(common.WaitNoStalePodSandbox(context.TODO(), frame, frame.Info.KindNodeList, 2*time.Minute)).To(Succeed())
+				GinkgoWriter.Println("no stale Pod sandbox left on nodes")
+			}
+
 			// Concurrently delete components and create a new pod
 			wg.Add(2)
 			go func() {

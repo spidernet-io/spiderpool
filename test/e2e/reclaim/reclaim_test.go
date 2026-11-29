@@ -865,7 +865,19 @@ var _ = Describe("test ip with reclaim ip case", Label("reclaim"), func() {
 			output, err := frame.DockerExecCommand(ctx, workerNodeName, commandStr)
 			Expect(err).NotTo(HaveOccurred(), "Failed exec '%s' in docker container '%s', error is: %v,log: %v.", commandStr, workerNodeName, err, string(output))
 
-			// 4. wait for the Node to be 'NotReady'
+			// 4. delete the Pod so it enters Terminating state immediately.
+			// The kubelet on the worker node is stopped, so the Pod will remain
+			// in Terminating state (DeletionTimestamp set but never fully deleted).
+			// This avoids waiting for the K8s node controller's pod-eviction-timeout
+			// (default 5 minutes) to evict the Pod, which previously caused the
+			// Eventually timeout below to race with the eviction timeout.
+			// Delete it before the Node turns NotReady: once the Node is NotReady,
+			// third-party Pod webhooks served only from this Node (e.g. OpenKruise's
+			// vpod.kb.io) lose their endpoints and would reject the deletion.
+			GinkgoWriter.Printf("delete Pod '%s/%s' to trigger Terminating state on the kubelet-stopped Node\n", namespace, podName)
+			Expect(frame.DeletePod(podName, namespace)).To(Succeed())
+
+			// 5. wait for the Node to be 'NotReady'
 			tick := time.Tick(time.Minute * 3)
 		END:
 			for {
@@ -890,15 +902,6 @@ var _ = Describe("test ip with reclaim ip case", Label("reclaim"), func() {
 					time.Sleep(time.Second * 10)
 				}
 			}
-
-			// 5. delete the Pod so it enters Terminating state immediately.
-			// The kubelet on the worker node is stopped, so the Pod will remain
-			// in Terminating state (DeletionTimestamp set but never fully deleted).
-			// This avoids waiting for the K8s node controller's pod-eviction-timeout
-			// (default 5 minutes) to evict the Pod, which previously caused the
-			// Eventually timeout below to race with the eviction timeout.
-			GinkgoWriter.Printf("delete Pod '%s/%s' to trigger Terminating state on NotReady node\n", namespace, podName)
-			Expect(frame.DeletePod(podName, namespace)).To(Succeed())
 
 			// 6. wait for the IPs to be released
 			Eventually(func() error {

@@ -913,8 +913,10 @@ var _ = Describe("test ip with reclaim ip case", Label("reclaim"), func() {
 
 					v4Allocations, err := convert.UnmarshalIPPoolAllocatedIPs(defaultV4pool.Status.AllocatedIPs)
 					Expect(err).NotTo(HaveOccurred())
-					_, ok := v4Allocations[podV4IP]
-					if ok {
+					// The released IP may be allocated to another Pod right away, so only
+					// treat it as not released while it still belongs to this Pod.
+					allocation, ok := v4Allocations[podV4IP]
+					if ok && allocation.PodUID == string(podYaml.UID) {
 						return fmt.Errorf("IPv4 '%s' is still recorded in IPPool %s", podV4IP, common.SpiderPoolIPv4PoolDefault)
 					}
 					GinkgoWriter.Printf("the podIP '%s' is already released\n", podV4IP)
@@ -927,8 +929,10 @@ var _ = Describe("test ip with reclaim ip case", Label("reclaim"), func() {
 
 					v6Allocations, err := convert.UnmarshalIPPoolAllocatedIPs(defaultV6pool.Status.AllocatedIPs)
 					Expect(err).NotTo(HaveOccurred())
-					_, ok := v6Allocations[podV6IP]
-					if ok {
+					// The released IP may be allocated to another Pod right away, so only
+					// treat it as not released while it still belongs to this Pod.
+					allocation, ok := v6Allocations[podV6IP]
+					if ok && allocation.PodUID == string(podYaml.UID) {
 						return fmt.Errorf("IPv6 '%s' is still recorded in IPPool %s", podV6IP, common.SpiderPoolIPv6PoolDefault)
 					}
 					GinkgoWriter.Printf("the podIP '%s' is already released\n", podV6IP)

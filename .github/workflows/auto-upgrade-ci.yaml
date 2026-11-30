@@ -102,7 +102,7 @@ jobs:
                   echo "LATEST_RELEASE_VERISON: ${LATEST_RELEASE_VERISON} "
                   echo "OLD_VERSION=${LATEST_RELEASE_VERISON}" >> $GITHUB_ENV
               else
-                  rc_version=$(grep -Eo 'v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]*' <<< ${LATEST_RELEASE_VERISON})
+                  rc_version=$(grep -Eo 'v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]*' <<< ${LATEST_RELEASE_VERISON} || true)
                   if [ -z ${rc_version} ]; then
                     echo "The latest released version is not the rc version: ${LATEST_RELEASE_VERISON}'"
                     echo "OLD_VERSION=$(grep -Eo "v([0-9]+\.[0-9]+\.[0-9])" <<< ${LATEST_RELEASE_VERISON})" >> $GITHUB_ENV
@@ -146,7 +146,7 @@ jobs:
             echo "BUILD_OLD_IMAGE_TAG=false" >> $GITHUB_ENV
             echo "RUN_E2E_ENABLED=true" >> $GITHUB_ENV
             LATEST_RELEASE_VERISON=$(curl -s https://api.github.com/repos/spidernet-io/spiderpool/releases | grep '"tag_name":' | sed 's/-rc/~rc/' | sort -V | tail -n 1 | sed 's/~rc/-rc/')
-            rc_version=$(grep -Eo 'v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]' <<< ${LATEST_RELEASE_VERISON})
+            rc_version=$(grep -Eo 'v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]' <<< ${LATEST_RELEASE_VERISON} || true)
             echo "SKIP_CREATE_PR=false" >> $GITHUB_ENV
             if [ -z ${rc_version} ]; then
               echo "the latest released version is not an 'rc: ${LATEST_RELEASE_VERISON}' version."

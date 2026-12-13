@@ -221,6 +221,9 @@ func (sc *SubnetController) enqueueSubnetOnUpdate(oldObj, newObj interface{}) {
 
 // enqueueSubnetOnIPPoolChange receives the IPPool resources events
 func (sc *SubnetController) enqueueSubnetOnIPPoolChange(obj interface{}) {
+	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+		obj = tombstone.Obj
+	}
 	ipPool := obj.(*spiderpoolv2beta1.SpiderIPPool)
 	ownerSubnet, ok := ipPool.Labels[constant.LabelIPPoolOwnerSpiderSubnet]
 	if !ok {
@@ -611,6 +614,9 @@ func (sc *SubnetController) monitorThirdController(ctx context.Context, appNames
 		informer := sc.dynamicFactory.ForResource(gvr).Informer()
 		_, err := informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 			DeleteFunc: func(obj interface{}) {
+				if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+					obj = tombstone.Obj
+				}
 				key, err := cache.MetaNamespaceKeyFunc(obj)
 				if nil != err {
 					log.Sugar().Errorf("failed to parse object '%+v' meta key", obj)

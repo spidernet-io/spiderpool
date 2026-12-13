@@ -266,6 +266,9 @@ func (cc *CoordinatorController) addServiceCIDRHandler(serviceCIDRInformer cache
 			logger.Debug(messageEnqueueCoordiantor)
 		},
 		DeleteFunc: func(obj interface{}) {
+			if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+				obj = tombstone.Obj
+			}
 			serviceCidr := obj.(*networkingv1alpha1.ServiceCIDR)
 			logger := InformerLogger.With(
 				zap.String("ServiceCIDRName", serviceCidr.Name),
@@ -357,6 +360,9 @@ func (cc *CoordinatorController) enqueueCoordinatorOnConfigMapUpdated(oldObj, ne
 }
 
 func (cc *CoordinatorController) enqueueCoordinatorOnConfigMapDeleted(obj interface{}) {
+	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+		obj = tombstone.Obj
+	}
 	cm := obj.(*corev1.ConfigMap)
 	if cm.Name == ciliumConfig || cm.Name == kubeadmConfigMap {
 		logger := InformerLogger.With(
@@ -622,6 +628,9 @@ func (cc *CoordinatorController) WatchCiliumIPPools(ctx context.Context, logger 
 			logger.Debug(messageEnqueueCoordiantor)
 		},
 		DeleteFunc: func(obj interface{}) {
+			if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+				obj = tombstone.Obj
+			}
 			ippool := obj.(*v2alpha1.CiliumPodIPPool)
 			logger := InformerLogger.With(
 				zap.String("Cilium IPPool", ippool.Name),

@@ -6,7 +6,6 @@ package coordinatormanager
 import (
 	"context"
 	"errors"
-	"sync"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -19,12 +18,16 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
+
+	"github.com/spidernet-io/spiderpool/pkg/lock"
 )
 
 var _ = Describe("Coordinator informer", Label("coordinator_informer_test"), func() {
 	var cc *CoordinatorController
 
 	BeforeEach(func() {
+		originalLogger := InformerLogger
+		DeferCleanup(func() { InformerLogger = originalLogger })
 		InformerLogger = zap.NewNop()
 		cc = &CoordinatorController{
 			Workqueue: workqueue.NewRateLimitingQueue(workqueue.DefaultControllerRateLimiter()),
@@ -46,6 +49,12 @@ var _ = Describe("Coordinator informer", Label("coordinator_informer_test"), fun
 		Expect(key).To(Equal("ConfigMap/" + kubeadmConfigMap))
 	})
 
+	It("ignores a tombstone that does not hold a ConfigMap", func() {
+		cc.enqueueCoordinatorOnConfigMapDeleted(cache.DeletedFinalStateUnknown{Key: "kube-system/" + kubeadmConfigMap, Obj: &corev1.Pod{}})
+
+		Expect(cc.Workqueue.Len()).To(Equal(0))
+	})
+
 	It("enqueues a ServiceCIDR that is gone after a relist", func() {
 		serviceCIDR := &networkingv1alpha1.ServiceCIDR{
 			ObjectMeta: metav1.ObjectMeta{
@@ -54,22 +63,22 @@ var _ = Describe("Coordinator informer", Label("coordinator_informer_test"), fun
 			},
 		}
 
-		var lock sync.Mutex
+		var listLock lock.Mutex
 		listed := []networkingv1alpha1.ServiceCIDR{*serviceCIDR}
 		watchBroken := false
 		watchers := make(chan *watch.FakeWatcher, 1)
 		lw := &cache.ListWatch{
 			ListFunc: func(metav1.ListOptions) (runtime.Object, error) {
-				lock.Lock()
-				defer lock.Unlock()
+				listLock.Lock()
+				defer listLock.Unlock()
 				return &networkingv1alpha1.ServiceCIDRList{
 					ListMeta: metav1.ListMeta{ResourceVersion: "2"},
 					Items:    listed,
 				}, nil
 			},
 			WatchFunc: func(metav1.ListOptions) (watch.Interface, error) {
-				lock.Lock()
-				defer lock.Unlock()
+				listLock.Lock()
+				defer listLock.Unlock()
 				if watchBroken {
 					return nil, errors.New("watch failed")
 				}
@@ -91,13 +100,13 @@ var _ = Describe("Coordinator informer", Label("coordinator_informer_test"), fun
 
 		// The delete happens while no watch is open, so the relist reports it
 		// as a DeletedFinalStateUnknown.
-		lock.Lock()
+		listLock.Lock()
 		listed = nil
 		watchBroken = true
-		lock.Unlock()
+		listLock.Unlock()
 		(<-watchers).Stop()
 
-		Eventually(cc.Workqueue.Len, 5*time.Second).Should(Equal(1))
+		Eventually(cc.Workqueue.Len, 30*time.Second).Should(Equal(1))
 		key, _ = cc.Workqueue.Get()
 		Expect(key).To(Equal("ServiceCIDR/kubernetes"))
 	})

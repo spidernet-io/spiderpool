@@ -135,7 +135,11 @@ func (s *SpiderGC) onPodDel(obj interface{}) {
 	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
 		obj = tombstone.Obj
 	}
-	pod := obj.(*corev1.Pod)
+	pod, ok := obj.(*corev1.Pod)
+	if !ok {
+		logger.Sugar().Errorf("onPodDel: unexpected object type %T", obj)
+		return
+	}
 	logger.Sugar().Debugf("onPodDel: receive pod '%s/%s' deleted event", pod.Namespace, pod.Name)
 	podEntry, err := s.buildPodEntry(nil, pod, true)
 	if nil != err {

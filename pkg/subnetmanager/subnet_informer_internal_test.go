@@ -16,16 +16,21 @@ import (
 )
 
 var _ = Describe("Subnet informer handlers", Label("subnet_informer_internal_test"), func() {
-	It("enqueues the owner Subnet of an IPPool delete that arrives as a tombstone", func() {
-		if InformerLogger == nil {
-			InformerLogger = zap.NewNop()
-		}
-		sc := &SubnetController{
+	var sc *SubnetController
+
+	BeforeEach(func() {
+		originalLogger := InformerLogger
+		DeferCleanup(func() { InformerLogger = originalLogger })
+		InformerLogger = zap.NewNop()
+
+		sc = &SubnetController{
 			Workqueue:          workqueue.NewRateLimitingQueue(workqueue.DefaultControllerRateLimiter()),
 			MaxWorkqueueLength: 10,
 		}
 		DeferCleanup(sc.Workqueue.ShutDown)
+	})
 
+	It("enqueues the owner Subnet of an IPPool delete that arrives as a tombstone", func() {
 		pool := &spiderpoolv2beta1.SpiderIPPool{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "pool1",
@@ -39,5 +44,11 @@ var _ = Describe("Subnet informer handlers", Label("subnet_informer_internal_tes
 		Expect(sc.Workqueue.Len()).To(Equal(1))
 		key, _ := sc.Workqueue.Get()
 		Expect(key).To(Equal("subnet1"))
+	})
+
+	It("ignores a tombstone that does not hold an IPPool", func() {
+		sc.enqueueSubnetOnIPPoolChange(cache.DeletedFinalStateUnknown{Key: "pool1", Obj: &spiderpoolv2beta1.SpiderSubnet{}})
+
+		Expect(sc.Workqueue.Len()).To(Equal(0))
 	})
 })

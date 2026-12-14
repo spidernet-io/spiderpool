@@ -269,7 +269,11 @@ func (cc *CoordinatorController) addServiceCIDRHandler(serviceCIDRInformer cache
 			if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
 				obj = tombstone.Obj
 			}
-			serviceCidr := obj.(*networkingv1alpha1.ServiceCIDR)
+			serviceCidr, ok := obj.(*networkingv1alpha1.ServiceCIDR)
+			if !ok {
+				InformerLogger.Sugar().Errorf("unexpected ServiceCIDR object type %T", obj)
+				return
+			}
 			logger := InformerLogger.With(
 				zap.String("ServiceCIDRName", serviceCidr.Name),
 				zap.String("Operation", "Del"),
@@ -363,7 +367,11 @@ func (cc *CoordinatorController) enqueueCoordinatorOnConfigMapDeleted(obj interf
 	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
 		obj = tombstone.Obj
 	}
-	cm := obj.(*corev1.ConfigMap)
+	cm, ok := obj.(*corev1.ConfigMap)
+	if !ok {
+		InformerLogger.Sugar().Errorf("unexpected ConfigMap object type %T", obj)
+		return
+	}
 	if cm.Name == ciliumConfig || cm.Name == kubeadmConfigMap {
 		logger := InformerLogger.With(
 			zap.String("ConfigmapName", cm.Name),
@@ -631,7 +639,11 @@ func (cc *CoordinatorController) WatchCiliumIPPools(ctx context.Context, logger 
 			if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
 				obj = tombstone.Obj
 			}
-			ippool := obj.(*v2alpha1.CiliumPodIPPool)
+			ippool, ok := obj.(*v2alpha1.CiliumPodIPPool)
+			if !ok {
+				InformerLogger.Sugar().Errorf("unexpected CiliumPodIPPool object type %T", obj)
+				return
+			}
 			logger := InformerLogger.With(
 				zap.String("Cilium IPPool", ippool.Name),
 				zap.String("Operation", "DEL"),

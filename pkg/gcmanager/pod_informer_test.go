@@ -16,19 +16,25 @@ import (
 )
 
 var _ = Describe("Pod informer", Label("pod_informer_test"), func() {
-	It("traces a deleted Pod that arrives as a tombstone", func() {
+	var gc *SpiderGC
+
+	BeforeEach(func() {
+		originalLogger := logger
+		DeferCleanup(func() { logger = originalLogger })
 		logger = zap.NewNop()
 
 		mockCtrl := gomock.NewController(GinkgoT())
 		elector := electionmock.NewMockSpiderLeaseElector(mockCtrl)
 		elector.EXPECT().IsElected().Return(true).AnyTimes()
 
-		gc := &SpiderGC{
+		gc = &SpiderGC{
 			PodDB:    NewPodDBer(10),
 			gcConfig: &GarbageCollectionConfig{},
 			leader:   elector,
 		}
+	})
 
+	It("traces a deleted Pod that arrives as a tombstone", func() {
 		pod := &corev1.Pod{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      "pod1",
@@ -42,5 +48,11 @@ var _ = Describe("Pod informer", Label("pod_informer_test"), func() {
 		Expect(entries).To(HaveLen(1))
 		Expect(entries[0].PodName).To(Equal("pod1"))
 		Expect(entries[0].UID).To(Equal("uid1"))
+	})
+
+	It("ignores a tombstone that does not hold a Pod", func() {
+		gc.onPodDel(cache.DeletedFinalStateUnknown{Key: "ns1/cm1", Obj: &corev1.ConfigMap{}})
+
+		Expect(gc.PodDB.ListAllPodEntries()).To(BeEmpty())
 	})
 })

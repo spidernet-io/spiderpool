@@ -221,7 +221,14 @@ func (sc *SubnetController) enqueueSubnetOnUpdate(oldObj, newObj interface{}) {
 
 // enqueueSubnetOnIPPoolChange receives the IPPool resources events
 func (sc *SubnetController) enqueueSubnetOnIPPoolChange(obj interface{}) {
-	ipPool := obj.(*spiderpoolv2beta1.SpiderIPPool)
+	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+		obj = tombstone.Obj
+	}
+	ipPool, ok := obj.(*spiderpoolv2beta1.SpiderIPPool)
+	if !ok {
+		InformerLogger.Sugar().Errorf("unexpected IPPool object type %T", obj)
+		return
+	}
 	ownerSubnet, ok := ipPool.Labels[constant.LabelIPPoolOwnerSpiderSubnet]
 	if !ok {
 		return
@@ -611,15 +618,23 @@ func (sc *SubnetController) monitorThirdController(ctx context.Context, appNames
 		informer := sc.dynamicFactory.ForResource(gvr).Informer()
 		_, err := informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 			DeleteFunc: func(obj interface{}) {
-				key, err := cache.MetaNamespaceKeyFunc(obj)
+				if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+					obj = tombstone.Obj
+				}
+				app, ok := obj.(*unstructured.Unstructured)
+				if !ok {
+					log.Sugar().Errorf("unexpected third-party controller object type %T", obj)
+					return
+				}
+				key, err := cache.MetaNamespaceKeyFunc(app)
 				if nil != err {
-					log.Sugar().Errorf("failed to parse object '%+v' meta key", obj)
+					log.Sugar().Errorf("failed to parse object '%+v' meta key", app)
 					return
 				}
 				log.Sugar().Infof("received third-party controller %s delete event, enqueue it", key)
 				sc.dynamicWorkqueue.Add(thirdControllerKey{
 					MetaNamespaceKey: key,
-					AppUID:           obj.(*unstructured.Unstructured).GetUID(),
+					AppUID:           app.GetUID(),
 				})
 			},
 		})

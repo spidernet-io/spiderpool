@@ -863,6 +863,10 @@ func (sac *SubnetAppController) controllerDeleteHandler() applicationinformers.A
 	return func(ctx context.Context, obj interface{}) error {
 		log := logutils.FromContext(ctx)
 
+		if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+			obj = tombstone.Obj
+		}
+
 		var appKind string
 		var app metav1.Object
 

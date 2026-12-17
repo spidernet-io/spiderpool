@@ -27,6 +27,7 @@ import (
 
 	"github.com/spidernet-io/spiderpool/pkg/applicationcontroller/applicationinformers"
 	"github.com/spidernet-io/spiderpool/pkg/constant"
+	spiderpoolv2beta1 "github.com/spidernet-io/spiderpool/pkg/k8s/apis/spiderpool.spidernet.io/v2beta1"
 )
 
 var _ = Describe("AppController", Label("app_controller_test"), func() {
@@ -844,6 +845,31 @@ var _ = Describe("AppController", Label("app_controller_test"), func() {
 				Expect(err).NotTo(HaveOccurred())
 				err = cleanupFunc(ctx, cronJob1)
 				Expect(err).NotTo(HaveOccurred())
+			})
+		})
+
+		Context("tombstone", func() {
+			It("deletes the auto-created IPPools of a Deployment that arrives as a tombstone", func() {
+				c, err := newController()
+				Expect(err).NotTo(HaveOccurred())
+
+				pool := &spiderpoolv2beta1.SpiderIPPool{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "auto-pool",
+						Labels: map[string]string{
+							constant.LabelIPPoolOwnerApplicationUID: string(deployment1.UID),
+							constant.LabelIPPoolReclaimIPPool:       constant.True,
+						},
+					},
+				}
+				err = c.client.Create(ctx, pool)
+				Expect(err).NotTo(HaveOccurred())
+
+				err = c.controllerDeleteHandler()(ctx, cache.DeletedFinalStateUnknown{Key: "ns1/test-deployment", Obj: deployment1})
+				Expect(err).NotTo(HaveOccurred())
+
+				err = c.client.Get(ctx, types.NamespacedName{Name: pool.Name}, &spiderpoolv2beta1.SpiderIPPool{})
+				Expect(errors.IsNotFound(err)).To(BeTrue())
 			})
 		})
 

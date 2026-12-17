@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"go.uber.org/zap"
 	appv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -18,6 +19,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/tools/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	k8sfakecli "sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -281,5 +283,21 @@ func TestGetFinalOwnerNotFound(t *testing.T) {
 	}
 	if ownerInfo != nil {
 		t.Fatalf("expected ownerInfo to be nil, got %v", ownerInfo)
+	}
+}
+
+func TestPodOwnerCacheDeleteTombstone(t *testing.T) {
+	logger = zap.NewNop()
+	key := types.NamespacedName{Namespace: "test-ns", Name: "test-pod"}
+	s := &PodOwnerCache{
+		pods:    map[types.NamespacedName]Pod{key: {NamespacedName: key, IPs: []string{"10.6.1.20"}}},
+		ipToPod: map[string]types.NamespacedName{"10.6.1.20": key},
+	}
+
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "test-pod", Namespace: "test-ns"}}
+	s.onPodDel(cache.DeletedFinalStateUnknown{Key: "test-ns/test-pod", Obj: pod})
+
+	if res := s.GetPodByIP("10.6.1.20"); res != nil {
+		t.Fatalf("pod %v is still cached after a tombstone delete", res.NamespacedName)
 	}
 }

@@ -120,6 +120,9 @@ func (s *PodOwnerCache) onPodUpdate(oldObj, newObj interface{}) {
 }
 
 func (s *PodOwnerCache) onPodDel(obj interface{}) {
+	if tombstone, ok := obj.(cache.DeletedFinalStateUnknown); ok {
+		obj = tombstone.Obj
+	}
 	if pod, ok := obj.(*corev1.Pod); ok {
 		s.cacheLock.Lock()
 		defer s.cacheLock.Unlock()

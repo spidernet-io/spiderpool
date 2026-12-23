@@ -1,21 +1,11 @@
 // Copyright The OpenTelemetry Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// SPDX-License-Identifier: Apache-2.0
 
-package resource // import "go.opentelemetry.io/otel/sdk/resource"
+package resource
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -23,7 +13,7 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
-	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 )
 
 const (
@@ -81,26 +71,27 @@ func constructOTResources(s string) (*Resource, error) {
 	}
 	pairs := strings.Split(s, ",")
 	var attrs []attribute.KeyValue
-	var invalid []string
+	var invalid bool
 	for _, p := range pairs {
 		k, v, found := strings.Cut(p, "=")
 		if !found {
-			invalid = append(invalid, p)
+			invalid = true
 			continue
 		}
 		key := strings.TrimSpace(k)
-		val, err := url.PathUnescape(strings.TrimSpace(v))
+		v = strings.TrimSpace(v)
+		val, err := url.PathUnescape(v)
 		if err != nil {
 			// Retain original value if decoding fails, otherwise it will be
 			// an empty string.
 			val = v
-			otel.Handle(err)
+			otel.Handle(errors.New("invalid percent-encoding in resource attribute value"))
 		}
 		attrs = append(attrs, attribute.String(key, val))
 	}
 	var err error
-	if len(invalid) > 0 {
-		err = fmt.Errorf("%w: %v", errMissingValue, invalid)
+	if invalid {
+		err = errMissingValue
 	}
 	return NewSchemaless(attrs...), err
 }

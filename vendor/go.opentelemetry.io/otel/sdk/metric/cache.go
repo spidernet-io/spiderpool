@@ -1,20 +1,10 @@
 // Copyright The OpenTelemetry Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// SPDX-License-Identifier: Apache-2.0
 
-package metric // import "go.opentelemetry.io/otel/sdk/metric"
+package metric
 
 import (
+	"maps"
 	"sync"
 )
 
@@ -61,6 +51,27 @@ func (c *cache[K, V]) HasKey(key K) bool {
 	defer c.Unlock()
 	_, ok := c.data[key]
 	return ok
+}
+
+// Range calls f for every key-value pair currently in the cache.
+//
+// Range is safe to call concurrently, but that safety covers the cache
+// only, not f: the cache stays consistent no matter how many goroutines
+// call Range, Lookup, or HasKey at once, but f itself gets no such
+// guarantee. Range holds the cache lock only long enough to snapshot the
+// cache contents, not for the duration of the iteration, so f is free to
+// call other cache methods, including this one, without deadlocking.
+// Overlapping Range calls invoke f concurrently and unlocked; making that
+// safe is the caller's responsibility.
+func (c *cache[K, V]) Range(f func(K, V)) {
+	c.Lock()
+	data := make(map[K]V, len(c.data))
+	maps.Copy(data, c.data)
+	c.Unlock()
+
+	for k, v := range data {
+		f(k, v)
+	}
 }
 
 // cacheWithErr is a locking storage used to quickly return already computed values and an error.

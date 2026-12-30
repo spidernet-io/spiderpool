@@ -54,6 +54,8 @@ default via 10.6.0.1 dev eth0
 > 在默认情况下，Pod 的 underlay 子网与集群的 clusterCIDR 不同， 无需开启 `masqueradeAll`, 它们之间的访问将会被 SNAT。
 >
 > 如果 Pod 的 underlay 子网与集群的 clusterCIDR 相同，那我们必须要设置 `masqueradeAll` 为 true。
+>
+> `masqueradeAll` 只控制 kube-proxy **是否**对 Service 流量做 MASQUERADE，而不控制 SNAT 源地址**选哪一个 IP**。在多网卡节点上，MASQUERADE 会选择出接口上的 IPv4 地址；当出接口（如 Calico 的 `cali...` 主机网卡）没有配置 IPv4 地址时，内核会回退到其他非 loopback 主机网卡上选择 IPv4 地址，因此可能选中未做 bond 的独立网卡 IP。这一 SNAT 行为与 Coordinator 在 Pod 内配置的路由是相互独立的。详见[多网卡节点的源 IP 与下一跳选择](../concepts/multi_cni_coexist-zh_CN.md#source-ip-on-multi-nic-hosts)。
 
 ### 对于 `coordinator` 运行在 Overlay 模式
 

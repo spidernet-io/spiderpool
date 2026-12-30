@@ -144,6 +144,8 @@ ClusterIP 的路由，导致无法访问。
 
 关于 Underlay Pod 无法访问 ClusterIP 的问题，请参考 [Underlay-CNI访问 Service](../usage/underlay_cni_service-zh_CN.md)
 
+> 注意：coordinator 负责调谐路由、策略路由规则、网卡链路和静态邻居表项，**不会**配置 SNAT 或 MASQUERADE 规则，也不会强制把节点某张网卡的 IP 设置为 Pod 报文的源地址。在 IPv4 hijack 路由中，`src` 设置为 Pod `eth0` 网卡的 IPv4 地址（underlay 模式下是 macvlan `eth0` 的 IP，overlay 模式下是 Calico `eth0` 的 IP）。这些路由的 `via` 下一跳 IP 来源于节点侧路由查询（节点上 `ip route get <podIP>` 得到的 `src`，以及节点网卡 IP 列表），并通过永久静态邻居表项映射到主机侧 veth 的 MAC 地址，因此报文仍然经过虚拟 veth 对进入主机网络协议栈。后续的 SNAT 由节点上的 kube-proxy 或 Calico NAT 规则执行。多网卡场景下的详细原理和故障影响请参考[多网卡节点的源 IP 与下一跳选择](multi_cni_coexist-zh_CN.md#source-ip-on-multi-nic-hosts)。
+
 ## 支持检测 Pod 的 IP 是否冲突( alpha 阶段)
 
 对于 Underlay 网络，IP 冲突是无法接受的，这可能会造成严重的问题。在创建 Pod 时，我们可借助 `coordinator` 检测 Pod 的 IP 是否冲突，支持同时检测 IPv4 和 IPv6 地址。通过发送 ARP 或 NDP 探测报文，

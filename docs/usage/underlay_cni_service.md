@@ -66,6 +66,8 @@ of kube-proxy to true.
 > By default, the underlay subnet of a Pod is different from the clusterCIDR of the cluster, so there is no need to enable `masqueradeAll`, and access between them will be SNATed.
 >
 > If the underlay subnet of a Pod is the same as the clusterCIDR of the cluster, then we must set `masqueradeAll` to true.
+>
+> `masqueradeAll` only controls **whether** kube-proxy masquerades Service traffic, not **which** IP address is chosen as the SNAT source. On multi-NIC nodes, MASQUERADE selects an IPv4 address on the egress interface; when the egress interface (such as Calico's `cali...` host interface) has no IPv4 address, the kernel falls back to selecting an IPv4 address from other non-loopback host interfaces, which can pick a standalone (non-bonded) NIC's IP. This SNAT behavior is separate from Coordinator's Pod routes. See [Source IP and Next-Hop Selection on Multi-NIC Hosts](../concepts/multi_cni_coexist.md#source-ip-on-multi-nic-hosts).
 
 ### coordinator run in overlay
 

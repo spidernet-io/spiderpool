@@ -144,6 +144,8 @@ In underlay mode, coordinator writes hijack routes for the overlay Pod CIDRs, Se
 
 For more information about the Underlay Pod not being able to access the ClusterIP, please refer to [Underlay CNI Access Service](../usage/underlay_cni_service.md)
 
+> Note: Coordinator tunes routes, policy rules, links, and static neighbor entries. It does **not** install SNAT or MASQUERADE rules and does not force Pod traffic to use a node NIC IP as its packet source address. On IPv4 hijack routes, `src` is set to the IPv4 address of the Pod's `eth0` (the macvlan `eth0` IP in underlay mode, or the Calico `eth0` IP in overlay mode). The `via` next-hop IP on those routes is derived from host route lookups (`src` of `ip route get <podIP>` on the node, plus host interface IPs) and is mapped by a permanent static neighbor entry to the host-side veth MAC, so packets still cross the virtual veth pair into the host network stack. Any SNAT that happens afterward is performed by kube-proxy or Calico NAT rules on the host. For details and multi-NIC failover implications, see [Source IP and Next-Hop Selection on Multi-NIC Hosts](multi_cni_coexist.md#source-ip-on-multi-nic-hosts).
+
 ## Fix MAC address prefix for Pods(alpha)
 
 Some traditional applications may require a fixed MAC address or IP address to couple the behavior of the application. For example, the License Server may need to apply a fixed Mac address

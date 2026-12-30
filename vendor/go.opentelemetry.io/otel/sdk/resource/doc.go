@@ -1,16 +1,5 @@
 // Copyright The OpenTelemetry Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// SPDX-License-Identifier: Apache-2.0
 
 // Package resource provides detecting and representing resources.
 //
@@ -21,11 +10,24 @@
 // interface is defined. Implementations of this interface can be passed to
 // the Detect function to generate a Resource from the merged information.
 //
-// To load a user defined Resource from the environment variable
-// OTEL_RESOURCE_ATTRIBUTES the FromEnv Detector can be used. It will interpret
-// the value as a list of comma delimited key/value pairs
-// (e.g. `<key1>=<value1>,<key2>=<value2>,...`).
+// # Environment Variables
+//
+// The environment variables described below are read by [Default],
+// [Environment], and the detector added by [WithFromEnv].
+// [Default] reads them only once and caches the resulting Resource.
+//
+// OTEL_RESOURCE_ATTRIBUTES (default: none) -
+// a comma-separated list of key=value pairs added as string resource attributes.
+// Example value: "key1=value1,key2=value2".
+// Keys and values are trimmed of surrounding whitespace, and values are percent-decoded.
+// Pairs without "=" are dropped and reported as an error wrapping [ErrPartialResource].
+//
+// OTEL_SERVICE_NAME (default: none) -
+// the value of the "service.name" resource attribute.
+// OTEL_SERVICE_NAME takes precedence over a "service.name" set in OTEL_RESOURCE_ATTRIBUTES.
+// If neither variable sets "service.name", [Default] uses "unknown_service:"
+// followed by the name of the executable.
 //
 // While this package provides a stable API,
 // the attributes added by resource detectors may change.
-package resource // import "go.opentelemetry.io/otel/sdk/resource"
+package resource

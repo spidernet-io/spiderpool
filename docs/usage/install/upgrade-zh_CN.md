@@ -157,6 +157,24 @@ kubectl patch sp ${auto-pool} --type merge --patch '{"metadata": {"labels": {"ip
 
 在 0.9.5 以下的版本中，Spiderpool Charts values.yaml 中的 spiderSubnet 字段发生变更，由 `ipam.spidersubnet` 变更为 `ipam.spiderSubnet`，因此，您无法可以安全地使用 `--reuse-values` 标志从 0.9.5 以下版本升级到 0.9.5 及以上版本。请修改 values.yaml 文件，或者使用 `--set ipam.spiderSubnet.enable=true` 标志来覆盖 values.yaml 文件中的值。
 
+### 从 1.1.2 及以下版本升级到 1.1.3 及以上版本的注意事项
+
+在 1.1.2 及以下的版本中，[SpiderMultusConfig](../spider-multus-config-zh_CN.md) 的 `coordinator` 中的 `podRPFilter` 只有在同时设置了 `podCIDRType` 时才会生效，并且所有未设置该字段的 SpiderMultusConfig 都会被存储为 `podRPFilter: 0`。在 1.1.3 及以上版本中，SpiderMultusConfig 中的值会覆盖 [SpiderCoordinator](./../../reference/crd-spidercoordinator.md) 中的全局值。如果您的全局 `podRPFilter` 不为 0，需要额外执行以下两个步骤：
+
+1. 升级前，参考上文 0.5.0 注意事项中的命令应用新的 CRD，因为 Helm 不会升级 CRD。旧的 CRD 会继续填充 `podRPFilter: 0`，导致您创建或更新的每个 SpiderMultusConfig 都会用 0 覆盖全局值。
+
+2. 升级后，对于需要使用全局值的 SpiderMultusConfig，删除其中存储的 `podRPFilter: 0`，否则新建和重启的 Pod 会使用 0。请不要在升级前执行该操作，因为旧的 spiderpool-controller 会重新填充 0。
+
+    ```bash
+    # 查看每个 SpiderMultusConfig 中存储的值
+    kubectl get spidermultusconfig -A -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,PODRPFILTER:.spec.coordinator.podRPFilter
+
+    kubectl patch spidermultusconfig <name> -n <namespace> --type=json \
+      -p='[{"op":"remove","path":"/spec/coordinator/podRPFilter"}]'
+    ```
+
+运行中的 Pod 会保持当前的值，直到被重建。
+
 ### 更多版本升级的注意事项
 
 *TODO.*

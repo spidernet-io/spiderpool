@@ -61,9 +61,9 @@ type CoordinatorSpec struct {
 
 	// PodRPFilter is used for coordiantor to help set the rp_filter parameters of the pod.
 	// Configurable values: <negative number>/0/1/2. negative number means leave it as it is.
-	// the default value is 0.
+	// the default value is 0 in SpiderCoordinator. if it is not set in SpiderMultusConfig,
+	// the value of SpiderCoordinator is used.
 	// +kubebuilder:validation:Optional
-	// +kubebuilder:default=0
 	PodRPFilter *int `json:"podRPFilter,omitempty"`
 
 	// TxQueueLen to set the tx_queue_len of the pod. requirement is a positive integer

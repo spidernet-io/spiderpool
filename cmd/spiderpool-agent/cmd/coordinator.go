@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-openapi/runtime/middleware"
 	"go.uber.org/zap"
+	"k8s.io/utils/ptr"
 
 	"github.com/spidernet-io/spiderpool/api/v1/agent/models"
 	"github.com/spidernet-io/spiderpool/api/v1/agent/server/restapi/daemonset"
@@ -91,7 +92,7 @@ func (g *_unixGetCoordinatorConfig) Handle(params daemonset.GetCoordinatorConfig
 		VethLinkAddress:    vethLinkAddress,
 		VethMTU:            vethMTU,
 		HostRuleTable:      int64(*coord.Spec.HostRuleTable),
-		PodRPFilter:        int64(*coord.Spec.PodRPFilter),
+		PodRPFilter:        int64(ptr.Deref(coord.Spec.PodRPFilter, 0)),
 		TxQueueLen:         int64(*coord.Spec.TxQueueLen),
 	}
 

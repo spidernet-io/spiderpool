@@ -157,6 +157,24 @@ In versions below 0.9.4, when statefulSet is rapidly scaling up or down, Spiderp
 
 In versions lower than 0.9.5, the spiderSubnet field in Spiderpool Charts values.yaml changed from `ipam.spidersubnet` to `ipam.spiderSubnet`, so you cannot safely use the `--reuse-values` flag to upgrade from versions < 0.9.5 to 0.9.5 and above. Please modify the values.yaml file or use the `--set ipam.spiderSubnet.enable=true` flag to override the value in the values.yaml file.
 
+### Upgrading from version 1.1.2 or below to version 1.1.3 or higher
+
+In version 1.1.2 and below, `podRPFilter` in the `coordinator` section of a [SpiderMultusConfig](../spider-multus-config.md) only took effect if `podCIDRType` was set too, and every SpiderMultusConfig that didn't set it was stored with `podRPFilter: 0`. In version 1.1.3 and higher, the value in the SpiderMultusConfig overrides the global one in the [SpiderCoordinator](./../../reference/crd-spidercoordinator.md). If your global `podRPFilter` isn't 0, you need two more steps:
+
+1. Before upgrading, apply the new CRDs with the commands from the 0.5.0 note above, because Helm doesn't upgrade CRDs. The old CRD keeps filling in `podRPFilter: 0`, so every SpiderMultusConfig that you create or update would override the global value with 0.
+
+2. After upgrading, remove the stored `podRPFilter: 0` from the SpiderMultusConfigs that should use the global value. Otherwise, new and restarted Pods get 0. Don't do this before upgrading, because the old spiderpool-controller fills in the 0 again.
+
+    ```bash
+    # Show the value that is stored in each SpiderMultusConfig
+    kubectl get spidermultusconfig -A -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,PODRPFILTER:.spec.coordinator.podRPFilter
+
+    kubectl patch spidermultusconfig <name> -n <namespace> --type=json \
+      -p='[{"op":"remove","path":"/spec/coordinator/podRPFilter"}]'
+    ```
+
+Running Pods keep their current value until they are recreated.
+
 ### More notes on version upgrades
 
 *TODO.*

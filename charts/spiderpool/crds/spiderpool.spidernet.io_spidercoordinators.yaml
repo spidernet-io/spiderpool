@@ -86,11 +86,11 @@ spec:
                   indicates the unicast MAC address. example: 0a:1b'
                 type: string
               podRPFilter:
-                default: 0
                 description: 'PodRPFilter is used for coordiantor to help set the
                   rp_filter parameters of the pod. Configurable values: <negative
                   number>/0/1/2. negative number means leave it as it is. the default
-                  value is 0.'
+                  value is 0 in SpiderCoordinator. if it is not set in SpiderMultusConfig,
+                  the value of SpiderCoordinator is used.'
                 type: integer
               tunePodRoutes:
                 default: true

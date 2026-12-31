@@ -737,7 +737,7 @@ func generateCoordinatorCNIConf(coordinatorSpec *spiderpoolv2beta1.CoordinatorSp
 		if coordinatorSpec.TxQueueLen != nil {
 			coordinatorNetConf.TxQueueLen = coordinatorSpec.TxQueueLen
 		}
-		if coordinatorSpec.PodCIDRType != nil {
+		if coordinatorSpec.PodRPFilter != nil {
 			coordinatorNetConf.PodRPFilter = coordinatorSpec.PodRPFilter
 		}
 	}

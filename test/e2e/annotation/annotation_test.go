@@ -122,32 +122,33 @@ var _ = Describe("test annotation", Label("annotation"), func() {
 		})
 	})
 
-	DescribeTable("invalid annotations table", func(annotationKeyName string, annotationKeyValue string) {
-		// Generate example Pod yaml and create Pod
-		GinkgoWriter.Printf("try to create pod %v/%v with annotation %v=%v \n", nsName, podName, annotationKeyName, annotationKeyValue)
-		podYaml := common.GenerateExamplePodYaml(podName, nsName)
-		podYaml.Annotations = map[string]string{annotationKeyName: annotationKeyValue}
-		Expect(podYaml).NotTo(BeNil())
-		err := frame.CreatePod(podYaml)
-		Expect(err).NotTo(HaveOccurred())
+	DescribeTable(
+		"invalid annotations table", func(annotationKeyName string, annotationKeyValue string) {
+			// Generate example Pod yaml and create Pod
+			GinkgoWriter.Printf("try to create pod %v/%v with annotation %v=%v \n", nsName, podName, annotationKeyName, annotationKeyValue)
+			podYaml := common.GenerateExamplePodYaml(podName, nsName)
+			podYaml.Annotations = map[string]string{annotationKeyName: annotationKeyValue}
+			Expect(podYaml).NotTo(BeNil())
+			err := frame.CreatePod(podYaml)
+			Expect(err).NotTo(HaveOccurred())
 
-		// Get pods and check annotation
-		pod, err := frame.GetPod(podName, nsName)
-		Expect(err).NotTo(HaveOccurred())
+			// Get pods and check annotation
+			pod, err := frame.GetPod(podName, nsName)
+			Expect(err).NotTo(HaveOccurred())
 
-		// When an annotation has an invalid field or value, the Pod will fail to run.
-		ctx1, cancel1 := context.WithTimeout(context.Background(), common.EventOccurTimeout)
-		defer cancel1()
-		err = frame.WaitExceptEventOccurred(ctx1, common.OwnerPod, podName, nsName, common.CNIFailedToSetUpNetwork)
-		Expect(err).NotTo(HaveOccurred(), "failed to get event  %v/%v %v\n", nsName, podName, common.CNIFailedToSetUpNetwork)
-		GinkgoWriter.Printf("The annotation has an invalid field or value and the Pod %v/%v fails to run. \n", nsName, podName)
-		Expect(pod.Status.Phase).To(Equal(corev1.PodPending))
+			// When an annotation has an invalid field or value, the Pod will fail to run.
+			ctx1, cancel1 := context.WithTimeout(context.Background(), common.EventOccurTimeout)
+			defer cancel1()
+			err = frame.WaitExceptEventOccurred(ctx1, common.OwnerPod, podName, nsName, common.CNIFailedToSetUpNetwork)
+			Expect(err).NotTo(HaveOccurred(), "failed to get event  %v/%v %v\n", nsName, podName, common.CNIFailedToSetUpNetwork)
+			GinkgoWriter.Printf("The annotation has an invalid field or value and the Pod %v/%v fails to run. \n", nsName, podName)
+			Expect(pod.Status.Phase).To(Equal(corev1.PodPending))
 
-		// try to delete pod
-		GinkgoWriter.Printf("try to delete pod %v/%v \n", nsName, podName)
-		err = frame.DeletePod(podName, nsName)
-		Expect(err).NotTo(HaveOccurred(), "failed to delete pod %v/%v \n", nsName, podName)
-	},
+			// try to delete pod
+			GinkgoWriter.Printf("try to delete pod %v/%v \n", nsName, podName)
+			err = frame.DeletePod(podName, nsName)
+			Expect(err).NotTo(HaveOccurred(), "failed to delete pod %v/%v \n", nsName, podName)
+		},
 		// TODO(tao.yang), routes、dns、status unrealized;
 		Entry("fail to run a pod with non-existed ippool v4、v6 values", Label("A00003"), pkgconstant.AnnoPodIPPool,
 			`{
@@ -397,7 +398,7 @@ var _ = Describe("test annotation", Label("annotation"), func() {
 
 				// A00008: Successfully run an annotated multi-container pod
 				// Check multi-container Pod Number
-				Expect((len(pod.Status.ContainerStatuses))).Should(Equal(containerNum))
+				Expect(len(pod.Status.ContainerStatuses)).Should(Equal(containerNum))
 
 				// E00007: Succeed to run a pod with long yaml for ipv4, ipv6 and dual-stack case
 				// Check that the long yaml information is correct.
